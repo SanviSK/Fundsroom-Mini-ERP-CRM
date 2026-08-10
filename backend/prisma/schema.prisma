@@ -47,6 +47,7 @@ model User {
   updatedAt      DateTime        @updatedAt
   challans       Challan[]
   stockMovements StockMovement[]
+  customerNotes  CustomerNote[]
 }
 
 model Customer {
@@ -71,6 +72,8 @@ model CustomerNote {
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
   content    String
+  createdBy  String
+  creator    User     @relation(fields: [createdBy], references: [id])
   createdAt  DateTime @default(now())
 }
 

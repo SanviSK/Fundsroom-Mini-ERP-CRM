@@ -2,6 +2,8 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import authRouter from './modules/auth/auth.router';
+import customersRouter from './modules/customers/customers.router';
+import { requireAuth } from './middleware/auth';
 import { AppError } from './utils/errors';
 
 dotenv.config();
@@ -17,6 +19,7 @@ app.use(express.json());
 
 // Routes
 app.use('/api/auth', authRouter);
+app.use('/api/customers', requireAuth, customersRouter);
 
 // Health check endpoint
 app.get('/health', (_req: Request, res: Response) => {
