@@ -12,10 +12,13 @@ import ProductDetail from './pages/ProductDetail';
 import ChallanList from './pages/ChallanList';
 import ChallanForm from './pages/ChallanForm';
 import ChallanDetail from './pages/ChallanDetail';
+import ErrorBoundary from './components/ErrorBoundary';
+import NotFound from './pages/NotFound';
 
 function App() {
   return (
-    <AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
       <BrowserRouter>
         <Routes>
           {/* Public Auth Routes */}
@@ -133,10 +136,11 @@ function App() {
 
           {/* Fallbacks */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

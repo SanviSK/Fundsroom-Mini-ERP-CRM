@@ -1,136 +1,170 @@
-# Mini ERP + CRM Operations Portal - Phase 1
+# Mini ERP & CRM Operations Portal
 
-This repository contains the full-stack codebase for the **Mini ERP + CRM Operations Portal**, built as a case study for wholesale/distribution business workflows. 
-
-Phase 1 focuses on setting up the database layer, creating backend authentication/role-guard middlewares, and implementing the frontend authentication loop.
+A premium, glassmorphic operations portal built to streamline business workflows including user authentication, customer CRM management, product inventories control, and sales challan delivery sheets.
 
 ---
 
-## 🏛️ Architecture Overview
+## 🏗️ Architecture Overview
 
-The system is split into three main tiers:
-1. **Frontend**: React (Vite) + TypeScript styled with Tailwind CSS v4. Handles user interaction, form validation (`react-hook-form` + `zod`), API requests (`axios`), routing (`react-router-dom`), and state persistence.
-2. **Backend**: Express + TypeScript Node.js server. Validates incoming requests using `zod`, processes business logic, signs JWT session keys, and enforces access control via custom role middlewares.
-3. **Database**: PostgreSQL database. Object-relational mapping and database migrations are managed using Prisma ORM.
+The application follows a decoupled client-server architecture:
 
-### Folder Structure
 ```
-/backend
-  /prisma
-    schema.prisma      # DB definitions for all 5 schema models
-    seed.ts            # Test user seeding script
-  /src
-    /middleware
-      auth.ts          # requireAuth & requireRole middlewares
-    /modules
-      /auth            # Express routes and controllers for login
-      /customers       # (Placeholder) Customer CRM module
-      /products        # (Placeholder) Product Inventory module
-      /challans        # (Placeholder) Sales Challans module
-    /utils
-      errors.ts        # Centrally handled API Error utility classes
-    app.ts             # Express core settings
-    server.ts          # HTTP Server listener entry point
-/frontend
-  /src
-    /api
-      client.ts        # Axios client with JWT injection interceptor
-    /components
-      ProtectedRoute.tsx # Guards paths against unauthenticated logs
-    /context
-      AuthContext.tsx  # Auth state hooks and storage triggers
-    /pages
-      Login.tsx        # Modern glassmorphic log in page
-      Dashboard.tsx    # Landing workspace placeholder
-    App.tsx            # Main layout and Router configurations
-    index.css          # Tailwind CSS v4 base styles
+┌────────────────────────────────┐
+│      Vite React Client         │
+│  (Tailwind CSS, Lucide Icons)  │
+└───────────────┬────────────────┘
+                │ HTTP / REST APIs
+                ▼
+┌────────────────────────────────┐
+│      Node Express Server       │
+│   (TypeScript, JWT Auth)       │
+└───────────────┬────────────────┘
+                │ Prisma ORM
+                ▼
+┌────────────────────────────────┐
+│      PostgreSQL Database       │
+│  (Prisma Schema Migrations)    │
+└────────────────────────────────┘
 ```
+
+### Key Architectural Choices & Trade-offs
+1. **JSON Snapshotting for Challan Items**: 
+   * **Implementation**: Delivery items are snapshots of products (`productName`, `sku`, `unitPrice`, `quantity`) preserved in a `Json` column on the `Challan` table instead of using a join junction table.
+   * **Rationale & Trade-off**: This choice ensures historical transaction integrity. If a product's price or description changes in the future, past delivery sheets remain legally accurate to what was true at the time of sale. This design simplifies row reads (one query returns all item details) but limits cross-challan product reporting (e.g. running complex SQL analytics on which products are most frequently added to drafts). Given the scope, this was a deliberate design choice.
+2. **Atomic Concurrency Protection**:
+   * **Implementation**: Stock decrement operations during challan confirmations are executed inside a single database transaction (`$transaction`). Live allocations use conditional updates (`updateMany` where `currentStock >= quantity`).
+   * **Rationale & Trade-off**: If any item row fails the query condition (insufficient stock), the transaction returns a count of `0`, triggers a custom exception, and rolls back the entire set of changes. This guarantees all-or-nothing transactional safety, preventing negative stock states or partial stock leaks under high concurrent load.
+3. **Sequential Challan Locking**:
+   * **Implementation**: Sequential challan numbers (e.g. `CH-2026-0001`) are calculated inside transactions using PostgreSQL native `SELECT ... FOR UPDATE` row locks.
+   * **Rationale & Trade-off**: Locking the year-specific records prevents concurrent transactions from generating identical sequence numbers, preventing collisions without needing a complex sequence manager service.
 
 ---
 
-## 🚀 Local Setup Instructions
+## 🛠️ Local Setup Instructions
 
 ### Prerequisites
-- Node.js (v18+)
-- PostgreSQL instance running locally (default port `5432`)
+* **Node.js**: v18 or higher
+* **PostgreSQL**: v14 or higher (running locally or in a cloud instance like Neon)
 
-### 1. Database Setup
-Ensure PostgreSQL is active. Create a database named `mini_erp_crm` (or another name of your preference).
+### Step-by-Step Installation
 
-### 2. Backend Installation & Run
-1. Navigate to the backend folder:
+1. **Clone the Repository**:
+   ```bash
+   git clone <repository-url>
+   cd Fundsroom
+   ```
+
+2. **Configure Database & Backend**:
+   Navigate to the backend directory, install packages, and set up your environment:
    ```bash
    cd backend
+   npm install
    ```
-2. Copy the environment template and configure your connection string and JWT secret:
+   Create a `.env` file from the template:
    ```bash
    cp .env.example .env
    ```
-   *Make sure `DATABASE_URL` matches your local database credentials.* For example:
+   Open `.env` and set your connection URL:
    ```env
-   DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/mini_erp_crm?schema=public"
+   PORT=5000
+   DATABASE_URL="postgresql://postgres:your_password@localhost:5432/mini_erp_crm"
+   JWT_SECRET="generate_a_secure_jwt_token_secret_phrase"
+   CLIENT_URL="http://localhost:5173"
    ```
-3. Install dependencies:
-   ```bash
-   npm install
-   ```
-4. Run the Prisma database migrations:
+
+3. **Apply Database Migrations & Seed**:
+   Verify your PostgreSQL instance is running, then execute Prisma migrations to create tables and seed default role accounts:
    ```bash
    npx prisma migrate dev --name init
+   npx prisma db seed
    ```
-5. Seed the database with test users:
-   ```bash
-   npm run prisma:seed
-   ```
-6. Start the backend server in development mode:
-   ```bash
-   npm run dev
-   ```
-   The backend will be running at `http://localhost:5000`.
 
-### 3. Frontend Installation & Run
-1. Open a new terminal and navigate to the frontend folder:
+4. **Configure Frontend**:
+   Navigate to the frontend directory, install packages, and set up variables:
    ```bash
-   cd frontend
+   cd ../frontend
+   npm install
    ```
-2. Copy the environment template:
+   Create a `.env` file from the template:
    ```bash
    cp .env.example .env
    ```
-3. Install dependencies:
-   ```bash
-   npm install
+   Confirm it maps to your backend server URL:
+   ```env
+   VITE_API_URL="http://localhost:5000/api"
    ```
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
-   The frontend will be running at `http://localhost:5173`. Open this URL in your browser to view the login portal.
+
+5. **Start Dev Servers**:
+   * Start Backend (from `/backend` folder):
+     ```bash
+     npm run dev
+     ```
+   * Start Frontend (from `/frontend` folder):
+     ```bash
+     npm run dev
+     ```
+   Open your browser at [http://localhost:5173](http://localhost:5173) to enter the portal.
 
 ---
 
 ## 🔑 Test Login Credentials
 
-The seeding script registers one user account for each organizational department:
+Clickable quick-fill credentials are provided at the bottom of the Login Page for convenience:
 
-| Role | Email Address | Plain-Text Password |
+| Role | Username | Password | Permissions Summary |
+| :--- | :--- | :--- | :--- |
+| **ADMIN** | `admin@fundsroom.com` | `AdminPass123` | Full access across all modules |
+| **SALES** | `sales@fundsroom.com` | `SalesPass123` | Customer notes, Challans read/write, Products read-only |
+| **WAREHOUSE** | `warehouse@fundsroom.com` | `WarehousePass123` | Products read/write, Stock adjustments, Challans read-only |
+| **ACCOUNTS** | `accounts@fundsroom.com` | `AccountsPass123` | View-only access across CRM, Inventory, and Challans |
+
+---
+
+## 📋 Environment Variables
+
+### Backend (`/backend/.env`)
+| Variable | Description | Example Value |
 | :--- | :--- | :--- |
-| **ADMIN** | `admin@fundsroom.com` | `AdminPass123` |
-| **SALES** | `sales@fundsroom.com` | `SalesPass123` |
-| **WAREHOUSE** | `warehouse@fundsroom.com` | `WarehousePass123` |
-| **ACCOUNTS** | `accounts@fundsroom.com` | `AccountsPass123` |
+| `PORT` | Local port backend server listens on | `5000` |
+| `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:1234@localhost:5432/mini_erp_crm` |
+| `JWT_SECRET` | Secret token to sign user JWT payloads | `supersecretkeyjwt` |
+| `CLIENT_URL` | Allowed CORS origin URL | `http://localhost:5173` |
 
-*Note: For testing convenience, clickable quick-fill buttons for each credential are provided at the bottom of the Login Page.*
-
----
-
-## 🌐 Deployment Plan (TODO)
-- **Backend Service**: Deploy to **Render** integrated with a managed **Render PostgreSQL** database instance.
-- **Frontend App**: Build static assets (`npm run build`) and host on **Vercel**.
+### Frontend (`/frontend/.env`)
+| Variable | Description | Example Value |
+| :--- | :--- | :--- |
+| `VITE_API_URL` | Root backend gateway URL | `http://localhost:5000/api` |
 
 ---
 
-## ⚠️ Known Limitations
-- This is **Phase 4 of 5**. 
-- Customer CRM, Product & Inventory, and Sales Challan modules are fully built and operational (incorporating concurrency-safe transactions, sequential locks, all-or-nothing rollback updates, snapshots preservation, and role gating).
-- Phase 5 Polish, including final seed setups and deployment audits, is remaining.
+## 🌐 Intended Deployment Plan
+
+### Database & Backend (Render + Render Postgres)
+1. Provision a free-tier **Render PostgreSQL** instance.
+2. Create a Web Service on **Render** linked to your backend directory repository:
+   * Build Command: `npm install && npm run build`
+   * Start Command: `node dist/server.js`
+   * Variables: Mount `DATABASE_URL` (pointing to Render database), `JWT_SECRET`, and `CLIENT_URL` (Vercel URL).
+
+### Frontend Web App (Vercel)
+1. Create a project on **Vercel** pointing to the repository's `/frontend` subfolder.
+2. Build Settings:
+   * Build Command: `npm run build`
+   * Output Directory: `dist`
+3. Variables: Set `VITE_API_URL` to point to the live Render backend gateway `/api`.
+
+---
+
+## 📐 Architecture Decisions & Assumptions
+
+* **Challan Numbers per Year**: Challan numbers prefix with the current year (e.g. `CH-2026-`). The sequence number increments from the highest existing digit for the current year. If a new calendar year starts, the sequence naturally resets back to `0001` (e.g., `CH-2027-0001`).
+* **Note timeline audit trails**: Customer follow-up notes are audited. Notes are locked and immutable once recorded to protect historical trace records.
+* **Warehouse movements control**: The warehouse team manages live product details and logs manual stock IN/OUT movements (e.g., receipt of goods or damage scrap), but is excluded from confirming or cancelling customer delivery challans (the sales team handles order sheets).
+
+---
+
+## ⚠️ Known Limitations / Incomplete Parts
+
+* **Docker Containers**: Dockerization of environment services was omitted to optimize development within the 4-hour timeline.
+* **PDF Exporter**: Deliveries are viewed live in the browser details grid; physical paper PDF printing and invoice generation components are not built.
+* **AWS Deployment**: Cloud deployment is documented for Render/Vercel free-tier setups; deployment to AWS services (ECS/EKS/RDS) was skipped to prioritize local validation and concurrency safety.
