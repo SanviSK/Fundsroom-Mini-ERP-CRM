@@ -88,13 +88,15 @@ export const createChallan = async (req: AuthenticatedRequest, res: Response, ne
       const currentYear = new Date().getFullYear();
       const prefix = `CH-${currentYear}-`;
 
-      // LOCK matching rows to prevent duplicate sequence numbers under high concurrency
+      // Serialize ALL challan-number generation for this year's prefix,
+      // even when no rows exist yet. Transaction-scoped, auto-releases on commit/rollback.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${prefix}))`;
+
       const lastChallan = await tx.$queryRaw<Array<{ challanNumber: string }>>`
         SELECT "challanNumber" FROM "Challan"
         WHERE "challanNumber" LIKE ${prefix + '%'}
         ORDER BY "challanNumber" DESC
         LIMIT 1
-        FOR UPDATE
       `;
 
       let nextNumber = `${prefix}0001`;
