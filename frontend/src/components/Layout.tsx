@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LayoutDashboard, Users, LogOut, User as UserIcon, Shield } from 'lucide-react';
+import { LayoutDashboard, Users, LogOut, User as UserIcon, Shield, Package } from 'lucide-react';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -69,6 +69,20 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           >
             <Users className="h-4.5 w-4.5" />
             <span>Customers CRM</span>
+          </NavLink>
+
+          <NavLink
+            to="/products"
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all ${
+                isActive
+                  ? 'bg-purple-600/15 text-purple-400 border-l-2 border-purple-500'
+                  : 'text-slate-400 hover:bg-slate-900/60 hover:text-slate-200'
+              }`
+            }
+          >
+            <Package className="h-4.5 w-4.5" />
+            <span>Products & Stock</span>
           </NavLink>
         </nav>
 

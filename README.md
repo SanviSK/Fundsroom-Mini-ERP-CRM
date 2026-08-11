@@ -131,6 +131,6 @@ The seeding script registers one user account for each organizational department
 ---
 
 ## ⚠️ Known Limitations
-- This is **Phase 2 of 5**. 
-- Customer CRM module is fully built and operational (includes directory search, filters, pagination, profile additions/updates, and follow-up notes logs).
-- Product Inventory, Stock Movements, and Sales Challan modules are not yet built. Database tables exist, but backend endpoints and frontend views are currently placeholders. These will be implemented in subsequent phases.
+- This is **Phase 3 of 5**. 
+- Customer CRM and Product & Inventory modules are fully built and operational (including stock movement ledgers, concurrency safety, low-stock alerts, and role-based permissions checks).
+- Sales Challan module is not yet built. Database tables exist, but backend endpoints and frontend views are currently placeholders. This will be implemented in subsequent phases.

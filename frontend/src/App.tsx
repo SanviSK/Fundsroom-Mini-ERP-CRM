@@ -6,6 +6,9 @@ import Dashboard from './pages/Dashboard';
 import CustomerList from './pages/CustomerList';
 import CustomerForm from './pages/CustomerForm';
 import CustomerDetail from './pages/CustomerDetail';
+import ProductList from './pages/ProductList';
+import ProductForm from './pages/ProductForm';
+import ProductDetail from './pages/ProductDetail';
 
 function App() {
   return (
@@ -53,6 +56,40 @@ function App() {
             element={
               <ProtectedRoute>
                 <CustomerForm />
+              </ProtectedRoute>
+            }
+          />
+          
+          {/* Product Routes */}
+          <Route
+            path="/products"
+            element={
+              <ProtectedRoute>
+                <ProductList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/products/new"
+            element={
+              <ProtectedRoute>
+                <ProductForm />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/products/:id"
+            element={
+              <ProtectedRoute>
+                <ProductDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/products/:id/edit"
+            element={
+              <ProtectedRoute>
+                <ProductForm />
               </ProtectedRoute>
             }
           />
