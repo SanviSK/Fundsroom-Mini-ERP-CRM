@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import authRouter from './modules/auth/auth.router';
 import customersRouter from './modules/customers/customers.router';
 import productsRouter from './modules/products/products.router';
+import challansRouter from './modules/challans/challans.router';
 import { requireAuth } from './middleware/auth';
 import { AppError } from './utils/errors';
 
@@ -22,6 +23,7 @@ app.use(express.json());
 app.use('/api/auth', authRouter);
 app.use('/api/customers', requireAuth, customersRouter);
 app.use('/api/products', requireAuth, productsRouter);
+app.use('/api/challans', requireAuth, challansRouter);
 
 // Health check endpoint
 app.get('/health', (_req: Request, res: Response) => {

@@ -9,6 +9,9 @@ import CustomerDetail from './pages/CustomerDetail';
 import ProductList from './pages/ProductList';
 import ProductForm from './pages/ProductForm';
 import ProductDetail from './pages/ProductDetail';
+import ChallanList from './pages/ChallanList';
+import ChallanForm from './pages/ChallanForm';
+import ChallanDetail from './pages/ChallanDetail';
 
 function App() {
   return (
@@ -90,6 +93,40 @@ function App() {
             element={
               <ProtectedRoute>
                 <ProductForm />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Challan Routes */}
+          <Route
+            path="/challans"
+            element={
+              <ProtectedRoute>
+                <ChallanList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/challans/new"
+            element={
+              <ProtectedRoute>
+                <ChallanForm />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/challans/:id"
+            element={
+              <ProtectedRoute>
+                <ChallanDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/challans/:id/edit"
+            element={
+              <ProtectedRoute>
+                <ChallanForm />
               </ProtectedRoute>
             }
           />
