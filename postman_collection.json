@@ -630,6 +630,37 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Download Challan Invoice PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/challans/:id/invoice",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "challans",
+                ":id",
+                "invoice"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "CHALLAN_UUID_HERE"
+                }
+              ]
+            }
+          },
+          "response": []
         }
       ]
     }

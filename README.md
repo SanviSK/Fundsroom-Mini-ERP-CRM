@@ -37,6 +37,9 @@ The application follows a decoupled client-server architecture:
 3. **Sequential Challan Locking**:
    * **Implementation**: Sequential challan numbers (e.g. `CH-2026-0001`) are calculated inside transactions using PostgreSQL native `SELECT ... FOR UPDATE` row locks.
    * **Rationale & Trade-off**: Locking the year-specific records prevents concurrent transactions from generating identical sequence numbers, preventing collisions without needing a complex sequence manager service.
+4. **Bonus PDF Invoice Exporter**:
+   * **Implementation**: Allows downloading fully styled sales invoice PDFs for confirmed challans directly from the browser detail card, streaming the generated file dynamically on the fly using `pdfkit`.
+   * **Rationale & Trade-off**: Direct stream pipes response buffers dynamically without caching or saving temporary documents on disk or S3 bucket layers, keeping operations fast, lightweight, and memory-safe.
 
 ---
 

@@ -111,6 +111,30 @@ const ChallanDetail: React.FC = () => {
     }
   };
 
+  const handleDownloadInvoice = async () => {
+    if (!challan) return;
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      const response = await client.get(`/challans/${id}/invoice`, {
+        responseType: 'blob',
+      });
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `invoice-${challan.challanNumber}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err: any) {
+      setActionError('Failed to download invoice. Please try again.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const getStatusBadgeClass = (status: string) => {
     switch (status) {
       case 'DRAFT':
@@ -159,48 +183,65 @@ const ChallanDetail: React.FC = () => {
             </div>
           </div>
 
-          {/* Gated status actions (SALES/ADMIN only) */}
-          {canEdit && challan && (
+          {/* Action buttons panel */}
+          {challan && (
             <div className="flex flex-wrap gap-2.5">
-              {/* DRAFT Actions */}
-              {challan.status === 'DRAFT' && (
-                <>
-                  <button
-                    onClick={() => navigate(`/challans/${challan.id}/edit`)}
-                    className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 hover:bg-slate-800 px-3.5 py-2 font-semibold text-xs text-slate-300 hover:text-white cursor-pointer transition-all shadow"
-                  >
-                    <Edit2 className="h-3.5 w-3.5" />
-                    <span>Edit Draft</span>
-                  </button>
-                  <button
-                    disabled={actionLoading}
-                    onClick={handleCancelChallan}
-                    className="flex items-center gap-1.5 rounded-lg border border-red-950/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 py-2 font-semibold text-xs text-rose-450 cursor-pointer transition-all disabled:opacity-50"
-                  >
-                    <XCircle className="h-3.5 w-3.5" />
-                    <span>Cancel Challan</span>
-                  </button>
-                  <button
-                    disabled={actionLoading}
-                    onClick={handleConfirmChallan}
-                    className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 px-4 py-2 font-semibold text-xs text-white cursor-pointer transition-all shadow-md disabled:opacity-50"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>Confirm Dispatch</span>
-                  </button>
-                </>
-              )}
-
-              {/* CONFIRMED Actions */}
+              {/* Download Invoice (All authenticated roles when CONFIRMED) */}
               {challan.status === 'CONFIRMED' && (
                 <button
                   disabled={actionLoading}
-                  onClick={handleCancelChallan}
-                  className="flex items-center gap-1.5 rounded-lg border border-red-950/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 py-2 font-semibold text-xs text-rose-450 cursor-pointer transition-all disabled:opacity-50"
+                  onClick={handleDownloadInvoice}
+                  className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-blue-500 px-3.5 py-2 font-semibold text-xs text-white cursor-pointer transition-all shadow-md disabled:opacity-50"
                 >
-                  <XCircle className="h-3.5 w-3.5" />
-                  <span>Cancel (Return Stock)</span>
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Download Invoice</span>
                 </button>
+              )}
+
+              {/* SALES/ADMIN Gated Actions */}
+              {canEdit && (
+                <>
+                  {/* DRAFT Actions */}
+                  {challan.status === 'DRAFT' && (
+                    <>
+                      <button
+                        onClick={() => navigate(`/challans/${challan.id}/edit`)}
+                        className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 hover:bg-slate-800 px-3.5 py-2 font-semibold text-xs text-slate-300 hover:text-white cursor-pointer transition-all shadow"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" />
+                        <span>Edit Draft</span>
+                      </button>
+                      <button
+                        disabled={actionLoading}
+                        onClick={handleCancelChallan}
+                        className="flex items-center gap-1.5 rounded-lg border border-red-950/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 py-2 font-semibold text-xs text-rose-450 cursor-pointer transition-all disabled:opacity-50"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        <span>Cancel Challan</span>
+                      </button>
+                      <button
+                        disabled={actionLoading}
+                        onClick={handleConfirmChallan}
+                        className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 px-4 py-2 font-semibold text-xs text-white cursor-pointer transition-all shadow-md disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Confirm Dispatch</span>
+                      </button>
+                    </>
+                  )}
+
+                  {/* CONFIRMED Actions */}
+                  {challan.status === 'CONFIRMED' && (
+                    <button
+                      disabled={actionLoading}
+                      onClick={handleCancelChallan}
+                      className="flex items-center gap-1.5 rounded-lg border border-red-950/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 py-2 font-semibold text-xs text-rose-450 cursor-pointer transition-all disabled:opacity-50"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      <span>Cancel (Return Stock)</span>
+                    </button>
+                  )}
+                </>
               )}
             </div>
           )}

@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { PrismaClient, ChallanStatus } from '@prisma/client';
 import { z } from 'zod';
+import PDFDocument from 'pdfkit';
 import { AuthenticatedRequest } from '../../middleware/auth';
 import { BadRequestError, NotFoundError } from '../../utils/errors';
 
@@ -461,6 +462,127 @@ export const cancelChallan = async (req: AuthenticatedRequest, res: Response, ne
     });
 
     res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// 7. GET /api/challans/:id/invoice - Export Challan as PDF Invoice
+export const exportInvoicePdf = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+
+    const challan = await prisma.challan.findUnique({
+      where: { id },
+      include: {
+        customer: true,
+        creator: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    if (!challan) {
+      throw new NotFoundError('Challan not found');
+    }
+
+    if (challan.status !== ChallanStatus.CONFIRMED) {
+      res.status(400).json({
+        success: false,
+        message: 'Invoice can only be generated for confirmed challans',
+      });
+      return;
+    }
+
+    const items = challan.items as unknown as ChallanItemSnapshot[];
+
+    // Set download headers
+    res.setHeader('Content-Disposition', `attachment; filename=invoice-${challan.challanNumber}.pdf`);
+    res.setHeader('Content-Type', 'application/pdf');
+
+    // Create PDF Document on the fly
+    const doc = new PDFDocument({ margin: 50 });
+
+    // Stream PDF directly to Express response
+    doc.pipe(res);
+
+    // --- PDF Design ---
+    // Title / Header
+    doc.fillColor('#7c3aed').font('Helvetica-Bold').fontSize(24).text('FUNDSROOM ERP', 50, 50);
+    doc.fillColor('#475569').font('Helvetica-Bold').fontSize(14).text('SALES INVOICE', 50, 80);
+
+    // Horizontal Rule
+    doc.moveTo(50, 105).lineTo(550, 105).strokeColor('#e2e8f0').lineWidth(1.5).stroke();
+
+    // Invoice Metadata
+    doc.fillColor('#334155').font('Helvetica').fontSize(10);
+    doc.text(`Invoice No: ${challan.challanNumber}`, 50, 125);
+    doc.text(`Date: ${new Date(challan.createdAt).toLocaleDateString()}`, 50, 140);
+    doc.text(`Status: ${challan.status}`, 50, 155);
+
+    // Customer Details
+    doc.fillColor('#1e293b').font('Helvetica-Bold').fontSize(12).text('BILL TO:', 320, 125);
+    doc.fillColor('#334155').font('Helvetica').fontSize(10);
+    doc.text(challan.customer.name, 320, 140);
+    if (challan.customer.businessName) {
+      doc.text(challan.customer.businessName, 320, 155);
+    }
+    doc.text(`Mobile: ${challan.customer.mobile}`, 320, 170);
+    doc.text(`Address: ${challan.customer.address}`, 320, 185);
+
+    // Horizontal Rule
+    doc.moveTo(50, 240).lineTo(550, 240).strokeColor('#cbd5e1').lineWidth(1).stroke();
+
+    // Table Header
+    let y = 260;
+    doc.fillColor('#475569').font('Helvetica-Bold').fontSize(10);
+    doc.text('Product Details', 50, y);
+    doc.text('SKU', 250, y);
+    doc.text('Qty', 350, y, { width: 40, align: 'center' });
+    doc.text('Unit Price', 400, y, { width: 60, align: 'right' });
+    doc.text('Total', 480, y, { width: 70, align: 'right' });
+
+    // Header line
+    doc.moveTo(50, y + 15).lineTo(550, y + 15).strokeColor('#e2e8f0').lineWidth(0.8).stroke();
+    y += 25;
+
+    // Table Body
+    doc.font('Helvetica').fontSize(9).fillColor('#334155');
+    let grandTotal = 0;
+
+    for (const item of items) {
+      const lineTotal = item.unitPrice * item.quantity;
+      grandTotal += lineTotal;
+
+      doc.text(item.productName, 50, y);
+      doc.text(item.sku, 250, y);
+      doc.text(item.quantity.toString(), 350, y, { width: 40, align: 'center' });
+      doc.text(`$${item.unitPrice.toFixed(2)}`, 400, y, { width: 60, align: 'right' });
+      doc.text(`$${lineTotal.toFixed(2)}`, 480, y, { width: 70, align: 'right' });
+
+      doc.moveTo(50, y + 15).lineTo(550, y + 15).strokeColor('#f1f5f9').lineWidth(0.5).stroke();
+      y += 25;
+    }
+
+    // Table Footer / Totals
+    y += 10;
+    doc.fillColor('#1e293b').font('Helvetica-Bold').fontSize(10);
+    doc.text('Total Quantity:', 320, y);
+    doc.text(`${challan.totalQuantity} units`, 420, y, { width: 130, align: 'right' });
+
+    y += 18;
+    doc.text('Total Value (USD):', 320, y);
+    doc.text(`$${grandTotal.toFixed(2)}`, 420, y, { width: 130, align: 'right' });
+
+    // Footer note
+    doc.fillColor('#94a3b8').font('Helvetica-Oblique').fontSize(8);
+    doc.text('Thank you for your business. For inventory support, email ops@fundsroom.com.', 50, 700, { align: 'center' });
+
+    // Finalize PDF file
+    doc.end();
   } catch (error) {
     next(error);
   }
