@@ -4,6 +4,7 @@ import Layout from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
 import { ArrowLeft, Edit2, FileText, CheckCircle2, XCircle, AlertCircle, RefreshCw } from 'lucide-react';
+import ConfirmModal from '../components/ConfirmModal';
 
 interface CustomerInfo {
   id: string;
@@ -49,6 +50,23 @@ const ChallanDetail: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Confirm modal state
+  const [modalConfig, setModalConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText: string;
+    cancelText: string;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    confirmText: '',
+    cancelText: '',
+    onConfirm: () => {},
+  });
+
   // Actions loading/error states
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -72,11 +90,7 @@ const ChallanDetail: React.FC = () => {
     fetchChallanDetail();
   }, [fetchChallanDetail]);
 
-  const handleConfirmChallan = async () => {
-    if (!window.confirm('Are you sure you want to CONFIRM this challan? This will deduct live product stock levels.')) {
-      return;
-    }
-
+  const executeConfirmChallan = async () => {
     setActionLoading(true);
     setActionError(null);
     try {
@@ -89,16 +103,21 @@ const ChallanDetail: React.FC = () => {
     }
   };
 
-  const handleCancelChallan = async () => {
-    const isConfirmed = challan?.status === 'CONFIRMED';
-    const warningMsg = isConfirmed
-      ? 'WARNING: Cancelling a CONFIRMED challan will return all items back to stock inventory and log compensating IN entries. Are you sure you want to cancel?'
-      : 'Are you sure you want to cancel this draft challan?';
+  const triggerConfirmChallan = () => {
+    setModalConfig({
+      isOpen: true,
+      title: 'Confirm Challan Dispatch',
+      message: 'Are you sure you want to CONFIRM this challan? This will deduct live product stock levels.',
+      confirmText: 'Confirm Dispatch',
+      cancelText: 'Go Back',
+      onConfirm: () => {
+        setModalConfig((prev) => ({ ...prev, isOpen: false }));
+        executeConfirmChallan();
+      },
+    });
+  };
 
-    if (!window.confirm(warningMsg)) {
-      return;
-    }
-
+  const executeCancelChallan = async () => {
     setActionLoading(true);
     setActionError(null);
     try {
@@ -109,6 +128,26 @@ const ChallanDetail: React.FC = () => {
     } finally {
       setActionLoading(false);
     }
+  };
+
+  const triggerCancelChallan = () => {
+    const isConfirmed = challan?.status === 'CONFIRMED';
+    const title = isConfirmed ? 'Cancel Confirmed Challan' : 'Cancel Draft Challan';
+    const message = isConfirmed
+      ? 'Cancelling a CONFIRMED challan will return all items back to stock inventory and log compensating IN entries. Are you sure you want to cancel?'
+      : 'Are you sure you want to cancel this draft challan?';
+
+    setModalConfig({
+      isOpen: true,
+      title,
+      message,
+      confirmText: 'Confirm Cancel',
+      cancelText: 'Go Back',
+      onConfirm: () => {
+        setModalConfig((prev) => ({ ...prev, isOpen: false }));
+        executeCancelChallan();
+      },
+    });
   };
 
   const handleDownloadInvoice = async () => {
@@ -213,7 +252,7 @@ const ChallanDetail: React.FC = () => {
                       </button>
                       <button
                         disabled={actionLoading}
-                        onClick={handleCancelChallan}
+                        onClick={triggerCancelChallan}
                         className="flex items-center gap-1.5 rounded-lg border border-red-950/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 py-2 font-semibold text-xs text-rose-450 cursor-pointer transition-all disabled:opacity-50"
                       >
                         <XCircle className="h-3.5 w-3.5" />
@@ -221,7 +260,7 @@ const ChallanDetail: React.FC = () => {
                       </button>
                       <button
                         disabled={actionLoading}
-                        onClick={handleConfirmChallan}
+                        onClick={triggerConfirmChallan}
                         className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 px-4 py-2 font-semibold text-xs text-white cursor-pointer transition-all shadow-md disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
@@ -234,7 +273,7 @@ const ChallanDetail: React.FC = () => {
                   {challan.status === 'CONFIRMED' && (
                     <button
                       disabled={actionLoading}
-                      onClick={handleCancelChallan}
+                      onClick={triggerCancelChallan}
                       className="flex items-center gap-1.5 rounded-lg border border-red-950/20 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 py-2 font-semibold text-xs text-rose-450 cursor-pointer transition-all disabled:opacity-50"
                     >
                       <XCircle className="h-3.5 w-3.5" />
@@ -396,6 +435,16 @@ const ChallanDetail: React.FC = () => {
           </div>
         ) : null}
       </div>
+
+      <ConfirmModal
+        isOpen={modalConfig.isOpen}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        confirmText={modalConfig.confirmText}
+        cancelText={modalConfig.cancelText}
+        onConfirm={modalConfig.onConfirm}
+        onCancel={() => setModalConfig((prev) => ({ ...prev, isOpen: false }))}
+      />
     </Layout>
   );
 };
