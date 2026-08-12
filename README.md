@@ -168,6 +168,5 @@ Clickable quick-fill credentials are provided at the bottom of the Login Page fo
 
 ## ⚠️ Known Limitations / Incomplete Parts
 
-* **Docker Containers**: Dockerization of environment services was omitted to optimize development within the 4-hour timeline.
-* **PDF Exporter**: Deliveries are viewed live in the browser details grid; physical paper PDF printing and invoice generation components are not built.
-* **AWS Deployment**: Cloud deployment is documented for Render/Vercel free-tier setups; deployment to AWS services (ECS/EKS/RDS) was skipped to prioritize local validation and concurrency safety.
+- **Docker Containers**: Dockerization of environment services was omitted to optimize development within the 4-hour timeline.
+- **AWS Deployment**: Cloud deployment is documented for Render/Vercel free-tier setups; deployment to AWS services (ECS/EKS/RDS) was skipped to prioritize local validation and concurrency safety.
